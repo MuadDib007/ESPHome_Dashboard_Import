@@ -1,0 +1,43 @@
+# Board: WEMOS D1 MINI ESP32
+# Definition: definitions/boards/wemos_d1_mini32/manifest.yaml
+substitutions:  
+  name: bluetooth-proxy
+  friendly_name: bluetooth-proxy
+esphome:
+  name: ${name}
+  name_add_mac_suffix: false
+
+packages:
+  esphome.bluetooth-proxy: github://esphome/bluetooth-proxies/esp32-generic/esp32-generic.yaml@main  
+  
+
+esp32:
+  variant: esp32
+  framework:
+    type: esp-idf
+    advanced:
+      minimum_chip_revision: "3.1"
+      sram1_as_iram: true
+logger:
+
+  #### DIT IS HET DEEL DAT JE MOET VERVANGEN MET DE CODE VANUIT HA-----
+# Enable Home Assistant API
+api:
+#  encryption:
+#    key: "<MAKESUREYOUUSEONEFORSAFETY>"
+ota:
+  - platform: esphome
+
+wifi:
+  #ssid: !secret wifi_ssid
+  #password: !secret wifi_password
+  # Enable fallback hotspot (captive portal) in case wifi connection fails
+  # Also change this to something different
+  ap:
+    password: "12345678"
+
+captive_portal:
+
+esp32_ble_tracker:
+  scan_parameters:
+    active: true  
