@@ -8,7 +8,7 @@ esphome:
   name_add_mac_suffix: true
   project:
     name: MuadDib007.ac-aux-wifi-c5-usb
-    version: "1.0.2"
+    version: "1.0.4"
   on_boot:
     priority: 250
     then:
@@ -46,7 +46,9 @@ logger:
 
 # Left unencrypted for initial discovery; ESPHome Dashboard auto-generates an encryption key upon adoption
 api:
-
+  # Uncomment below after adoption and generate a key in ESPHome Device Builder:
+  # encryption:
+  #   key: "PASTE_GENERATED_32_BYTE_BASE64_KEY_HERE="
 ota:
   - platform: esphome
 
@@ -62,7 +64,8 @@ wifi:
 
 captive_portal:
 
-improv_serial:
+improv_ble:
+  authorizer: none
 
 web_server:
   id: web_comp
