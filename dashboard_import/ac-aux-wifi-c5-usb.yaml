@@ -43,7 +43,7 @@ logger:
 # Left unencrypted for initial discovery; ESPHome Dashboard auto-generates an encryption key upon adoption
 api:
   # Uncomment below after adoption and generate a key in ESPHome Device Builder:
-  # encryption:
+  encryption:
   #   key: "PASTE_GENERATED_32_BYTE_BASE64_KEY_HERE="
 ota:
   - platform: esphome
