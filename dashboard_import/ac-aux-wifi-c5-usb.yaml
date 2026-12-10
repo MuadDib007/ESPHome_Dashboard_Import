@@ -10,7 +10,7 @@ esphome:
     name: MuadDib007.ac-aux-wifi-c5-usb
     version: "1.0.1"
   on_boot:
-    priority: 800  # Runs early, before Wi-Fi starts
+    priority: 600  # Runs early, before Wi-Fi starts
     then:
       - lambda: |-
           uint8_t mac[6];
@@ -23,12 +23,16 @@ esphome:
           static std::string dyn_pass = std::string("WIFI") + mac_suffix + "SwInSo";
 
           // 1. Update Wi-Fi AP password
-          esphome::wifi::WiFiAP ap = id(wifi_comp).get_ap();
-          ap.set_password(dyn_pass);
-          id(wifi_comp).set_ap(ap);
+          if (id(wifi_comp) != nullptr) {
+            esphome::wifi::WiFiAP ap = id(wifi_comp).get_ap();
+            ap.set_password(dyn_pass);
+            id(wifi_comp).set_ap(ap);
+          }
 
           // 2. Update Web Server password (stored on global_web_server_base)
-          esphome::web_server_base::global_web_server_base->set_auth_password(dyn_pass.c_str());
+          if (esphome::web_server_base::global_web_server_base != nullptr) {
+            esphome::web_server_base::global_web_server_base->set_auth_password(dyn_pass.c_str());
+          }        
 
 esp32:
   variant: ESP32C5
