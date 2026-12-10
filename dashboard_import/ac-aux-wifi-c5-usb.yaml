@@ -8,9 +8,9 @@ esphome:
   name_add_mac_suffix: true
   project:
     name: MuadDib007.ac-aux-wifi-c5-usb
-    version: "1.0.1"
+    version: "1.0.2"
   on_boot:
-    priority: 600  # Runs early, before Wi-Fi starts
+    priority: 250
     then:
       - lambda: |-
           uint8_t mac[6];
@@ -38,6 +38,8 @@ esp32:
   variant: ESP32C5
   framework:
     type: esp-idf
+    advanced:
+      flash_chip: generic
 
 # Enable logging
 logger:
