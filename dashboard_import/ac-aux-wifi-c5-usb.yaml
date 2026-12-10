@@ -64,9 +64,6 @@ wifi:
 
 captive_portal:
 
-improv_ble:
-  authorizer: none
-
 web_server:
   id: web_comp
   port: 80
