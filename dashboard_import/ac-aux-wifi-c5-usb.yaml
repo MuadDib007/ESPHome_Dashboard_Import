@@ -1,0 +1,278 @@
+substitutions:
+  name: ac-aux-wifi
+  friendly_name: AUX AC Controller
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  name_add_mac_suffix: true
+  project:
+    name: MuadDib007.ac-aux-wifi-c5-usb
+    version: "1.0.0"
+  on_boot:
+    priority: 800  # Runs early, before Wi-Fi starts
+    then:
+      - lambda: |-
+          uint8_t mac[6];
+          esphome::get_mac_address_raw(mac);
+          char mac_suffix[5];
+          // Use "%02X%02X" for uppercase (e.g., 1A2B) or "%02x%02x" for lowercase (e.g., 1a2b)
+          snprintf(mac_suffix, sizeof(mac_suffix), "%02X%02X", mac[4], mac[5]);
+
+          // 'static' keeps the string alive in memory for web_server_base's const char* pointer
+          static std::string dyn_pass = std::string("WIFI") + mac_suffix + "SwInSo";
+
+          // 1. Update Wi-Fi AP password
+          esphome::wifi::WiFiAP ap = id(wifi_comp).get_ap();
+          ap.set_password(dyn_pass);
+          id(wifi_comp).set_ap(ap);
+
+          // 2. Update Web Server password (stored on global_web_server_base)
+          esphome::web_server_base::global_web_server_base->set_auth_password(dyn_pass.c_str());
+
+esp32:
+  variant: ESP32C5
+  framework:
+    type: esp-idf
+
+# Enable logging
+logger:
+
+# Left unencrypted for initial discovery; ESPHome Dashboard auto-generates an encryption key upon adoption
+api:
+
+ota:
+  - platform: esphome
+
+dashboard_import:
+  package_import_url: github://MuadDib007/ESPHome_Dashboard_Import/dashboard_import/ac-aux-wifi-c5-usb.yaml@main
+  import_full_config: false
+
+wifi:
+  id: wifi_comp
+  min_auth_mode: wpa2
+  ap:
+    password: "placeholder_password"  # Overwritten at boot by on_boot lambda
+
+captive_portal:
+
+improv_serial:
+
+web_server:
+  id: web_comp
+  port: 80
+  auth:
+    username: esphome
+    password: "placeholder_password"  # Overwritten at boot by on_boot lambda
+    type: digest
+
+external_components:
+  - source: github://GrKoR/esphome_aux_ac_component
+    components: [ aux_ac ]
+    refresh: 0s
+
+uart:
+  id: ac_uart_bus
+  # For 5-pin connected controller, swap tx_pin to GPIO11 and rx_pin to GPIO12.
+  # Current pins are configured for the USB-connected controller (2022/2023+ models).
+  tx_pin: GPIO12
+  rx_pin: GPIO11
+  baud_rate: 4800
+  data_bits: 8
+  parity: EVEN
+  stop_bits: 1
+
+climate:
+  - platform: aux_ac
+    name: ""
+    id: aux_id
+    uart_id: ac_uart_bus
+    period: 7s
+    show_action: true
+    display_inverted: false
+    optimistic: true
+    indoor_temperature:
+      name: AC Indoor Temperature
+      id: ac_indoor_temp
+      internal: false
+    display_state:
+      name: AC Display State
+      id: ac_display_state
+      internal: false
+    inverter_power_limit_state:
+      name: AC Inverter Power Limit State
+      id: ac_inverter_power_limit_state
+      internal: false      
+    outdoor_temperature:
+      name: AC Outdoor Temperature
+      id: ac_outdoor_temp
+      internal: false
+    outbound_temperature:
+      name: AC Coolant Outbound Temperature
+      id: ac_outbound_temp
+      internal: false
+    inbound_temperature:
+      name: AC Coolant Inbound Temperature
+      id: ac_inbound_temp
+      internal: false
+    compressor_temperature:
+      name: AC Compressor Temperature
+      id: ac_strange_temp
+      internal: false
+    defrost_state:
+      name: AC Defrost State
+      id: ac_defrost_state
+      internal: false
+    inverter_power:
+      name: AC Invertor Power
+      id: ac_inverter_power
+      internal: false
+    preset_reporter:
+      name: AC Preset Reporter
+      id: ac_preset_reporter
+      internal: false
+    actual_fan_speed:
+      name: AC Actual Fan Speed
+      id: ac_actual_fan_speed
+      internal: false
+      off_percent: 0
+      mute_percent: 20
+      low_percent: 40
+      mid_percent: 60
+      high_percent: 80
+      turbo_percent: 100
+    vlouver_state:
+      name: AC VLouvers State
+      id: ac_vlouver_state
+      internal: false
+    visual:
+      min_temperature: 16
+      max_temperature: 32
+      temperature_step: 0.5
+    supported_modes:
+      - HEAT_COOL
+      - COOL
+      - HEAT
+      - DRY
+      - FAN_ONLY
+    custom_fan_modes:
+      - MUTE
+      - TURBO
+    supported_presets:
+      - SLEEP
+    custom_presets:
+      - CLEAN
+      - HEALTH
+      - ANTIFUNGUS
+    supported_swing_modes:
+      - VERTICAL
+      - HORIZONTAL
+      - BOTH
+
+sensor:
+  - platform: wifi_signal
+    name: AC WiFi Signal
+    update_interval: 30s
+    unit_of_measurement: "dBm"
+    accuracy_decimals: 0
+
+  - platform: uptime
+    name: AC Uptime Sensor
+
+switch:
+  - platform: template
+    name: AC Display
+    lambda: |-
+      return id(ac_display_state).state;
+    turn_on_action:
+      - aux_ac.display_on: aux_id
+    turn_off_action:
+      - aux_ac.display_off: aux_id
+
+  - platform: template
+    name: "Power Limit Activated"
+    id: power_limit
+    internal: false
+    assumed_state: false
+    lambda: |-
+      return id(ac_inverter_power_limit_state).state;
+    turn_off_action: 
+      then:
+        - aux_ac.power_limit_off: aux_id
+    turn_on_action: 
+      then:
+        - aux_ac.power_limit_on: 
+            id: aux_id
+
+button:
+  - platform: template
+    name: AC VLouver Stop
+    icon: "mdi:circle-small"
+    on_press:
+      - aux_ac.vlouver_stop: aux_id
+    
+  - platform: template
+    name: AC VLouver Swing
+    icon: "mdi:pan-vertical"
+    on_press:
+      - aux_ac.vlouver_swing: aux_id
+    
+  - platform: template
+    name: AC VLouver Top
+    icon: "mdi:pan-up"
+    on_press:
+      - aux_ac.vlouver_top: aux_id
+    
+  - platform: template
+    name: AC VLouver Middle Above
+    icon: "mdi:pan-top-left"
+    on_press:
+      - aux_ac.vlouver_middle_above: aux_id
+    
+  - platform: template
+    name: AC VLouver Middle
+    icon: "mdi:pan-left"
+    on_press:
+      - aux_ac.vlouver_middle: aux_id
+    
+  - platform: template
+    name: AC VLouver Middle Below
+    icon: "mdi:pan-bottom-left"
+    on_press:
+      - aux_ac.vlouver_middle_below: aux_id
+    
+  - platform: template
+    name: AC VLouver Bottom
+    icon: "mdi:pan-down"
+    on_press:
+      - aux_ac.vlouver_bottom: aux_id
+
+number:
+  - platform: template
+    name: AC Vertical Louvers
+    id: ac_vlouver
+    icon: "mdi:circle-small"
+    mode: "slider"
+    min_value: 0
+    max_value: 6
+    step: 1
+    update_interval: 2s
+    lambda: |-
+      return id(ac_vlouver_state).state;
+    set_action:
+      then:
+        - aux_ac.vlouver_set:
+            id: aux_id
+            position: !lambda "return x;"
+
+  - platform: template
+    name: AC Power Limit
+    id: ac_power_limit
+    icon: "mdi:battery-unknown"
+    mode: "slider"
+    min_value: 30
+    max_value: 100
+    step: 1
+    set_action:
+      then:
+        - lambda: "id(aux_id).powerLimitationOnSequence(x);"
